@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Session Planner</title>
+  <style>
+    /* ==========================================================================
+       CSS Variables & Theme Setup (Clean Neutral Palette + Single Indigo Accent)
+       ========================================================================== */
+    :root {
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: #eef2ff;
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --danger: #ef4444;
+      --danger-soft: #fef2f2;
+      --success: #10b981;
+      --success-soft: #ecfdf5;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Reset & Base Typography */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: hidden;
+      padding: 1.5rem 1rem;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* Main Responsive Container */
+    .app-container {
+      width: 100%;
+      max-width: 960px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Header */
+    .app-header {
+      text-align: center;
+      padding-bottom: 0.5rem;
+    }
+
+    .app-header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .app-header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 0.25rem;
+    }
+
+    /* Responsive Grid: Stacked on Mobile, Side-by-Side on Laptop/Desktop */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+
+    @media (min-width: 768px) {
+      body {
+        padding: 2.5rem 2rem;
+      }
+      .dashboard-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+        align-items: start;
+      }
+    }
+
+    /* Card Component */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      body {
+        padding: 2.5rem 2rem;
+      }
+      .dashboard-grid {
+        grid-template-columns: 1fr 1.35fr;
+        align-items: start;
+      }
+    }
+
+    /* Card Component */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* ==========================================================================
+       Timer Section Styles
+       ========================================================================== */
+    .timer-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .timer-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .timer-header h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    /* Digital Clock Display */
+    .timer-display-wrapper {
+      width: 100%;
+      background: var(--bg-page);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.75rem 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .timer-display {
+      font-size: clamp(2.75rem, 12vw, 3.75rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      color: var(--text-main);
+      line-height: 1;
+    }
+
+    .timer-status-badge {
+      display: inline-block;
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* Break Time Alert Banner */
+    .break-banner {
+      display: none;
+      width: 100%;
+      background: var(--success-soft);
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      margin-bottom: 1.25rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      animation: pulseIn 0.35s ease;
+    }
+
+    .break-banner.visible {
+      display: block;
+    }
+
+    @keyframes pulseIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Timer Control Buttons */
+    .timer-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.65rem;
+      width: 100%;
+    }
+
+    /* ==========================================================================
+       Buttons General
+       ========================================================================== */
+    .btn {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.7rem 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px; /* Touch friendly */
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border-color: var(--border-color);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-page);
+      border-color: #cbd5e1;
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ==========================================================================
+       Task Manager Section Styles
+       ========================================================================== */
+    .task-counter {
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+    }
+
+    /* Task Input Form */
+    .task-input-group {
+      display: flex;
+      gap: 0.65rem;
+      width: 100%;
+    }
+
+    .task-input {
+      flex: 1;
+      min-width: 0;
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 0.7rem 0.9rem;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      outline: none;
+      color: var(--text-main);
+      min-height: 44px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .task-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    /* Warning Message */
+    .warning-msg {
+      display: none;
+      color: var(--danger);
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-top: 0.5rem;
+    }
+
+    .warning-msg.visible {
+      display: block;
+    }
+
+    /* Task List */
+    .task-list {
+      list-style: none;
+      margin-top: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 0.9rem;
+      background: var(--bg-page);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      transition: background-color 0.15s ease;
+    }
+
+    .task-label {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex: 1;
+      cursor: pointer;
+      min-width: 0; /* Allows text wrapping */
+    }
+
+    /* Custom Checkbox */
+    .task-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #cbd5e1;
+      border-radius: 6px;
+      background-color: #ffffff;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .task-checkbox:checked {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .task-checkbox:checked::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+      background-color: #ffffff;
+    }
+
+    .task-text {
+      font-size: 0.95rem;
+      color: var(--text-main);
+      word-break: break-word;
+      transition: color 0.15s ease;
+    }
+
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    /* Delete Button */
+    .btn-delete {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 0.4rem 0.65rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      flex-shrink: 0;
+      min-height: 36px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-delete:hover {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border: 1px dashed var(--border-color);
+      border-radius: var(--radius-md);
+      margin-top: 1.25rem;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-container">
+    <!-- App Header -->
+    <header class="app-header">
+      <h1>Study Session Planner</h1>
+      <p>Focus on your timer and check off your study goals</p>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <div class="dashboard-grid">
+      
+      <!-- Left Card: Countdown Timer -->
+      <section class="card timer-card" aria-label="Study Timer">
+        <div class="timer-header">
+          <h2>Study Timer</h2>
+        </div>
+
+        <div class="timer-display-wrapper">
+          <div id="timerDisplay" class="timer-display" aria-live="polite">25:00</div>
+          <div id="timerStatus" class="timer-status-badge">Ready to focus (25 min)</div>
+        </div>
+
+        <!-- Break Time Notification -->
+        <div id="breakBanner" class="break-banner" role="alert">
+          Break time!
+        </div>
+
+        <!-- Timer Controls -->
+        <div class="timer-controls">
+          <button type="button" id="startBtn" class="btn btn-primary">Start</button>
+          <button type="button" id="pauseBtn" class="btn btn-secondary" disabled>Pause</button>
+          <button type="button" id="resetBtn" class="btn btn-secondary">Reset</button>
+        </div>
+      </section>
+
+      <!-- Right Card: Study Tasks -->
+      <section class="card" aria-label="Study Tasks">
+        <div class="card-title">
+          <span>Study Tasks</span>
+          <span id="taskCounter" class="task-counter" aria-live="polite">0 / 0 completed</span>
+        </div>
+
+        <!-- Add Task Input & Button -->
+        <div class="task-input-group">
+          <input 
+            type="text" 
+            id="taskInput" 
+            class="task-input" 
+            placeholder="e.g., Read Chapter 4 notes..." 
+            aria-label="New study task name"
+          >
+          <button type="button" id="addTaskBtn" class="btn btn-primary">Add</button>
+        </div>
+
+        <!-- Validation Warning Message -->
+        <p id="warningMsg" class="warning-msg" role="alert">Please enter a task</p>
+
+        <!-- Task List Container -->
+        <ul id="taskList" class="task-list"></ul>
+
+        <!-- Empty State Message -->
+        <div id="emptyState" class="empty-state">
+          No tasks yet. Add your first study task above!
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ========================================================================
+         1. Timer State & Logic
+         ======================================================================== */
+      const DEFAULT_SECONDS = 25 * 60; // 25 minutes
+
+      let remainingSeconds = DEFAULT_SECONDS;
+      let timerInterval = null;
+      let isRunning = false;
+      let audioCtx = null;
+      let activeAlarmOsc = null;
+      let activeAlarmTimeout = null;
+
+      // DOM Elements - Timer
+      const timerDisplay = document.getElementById("timerDisplay");
+      const timerStatus = document.getElementById("timerStatus");
+      const breakBanner = document.getElementById("breakBanner");
+      const startBtn = document.getElementById("startBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const resetBtn = document.getElementById("resetBtn");
+
+      /**
+       * Stops any currently playing alarm sound immediately
+       */
+      function stopNotificationSound() {
+        if (activeAlarmTimeout) {
+          clearTimeout(activeAlarmTimeout);
+          activeAlarmTimeout = null;
+        }
+        if (activeAlarmOsc) {
+          try {
+            activeAlarmOsc.stop();
+            activeAlarmOsc.disconnect();
+          } catch (err) {}
+          activeAlarmOsc = null;
+        }
+      }
+
+      /**
+       * Plays a loud, clear siren-style repeating high-low alarm for 5 seconds using the Web Audio API
+       */
+      function playNotificationSound() {
+        try {
+          stopNotificationSound();
+
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+
+          const duration = 5.0; // Total alarm duration in seconds
+          const stepDuration = 0.25; // Alternates between high and low every 0.25s
+          const highFreq = 960; // Clear, attention-grabbing high tone (Hz)
+          const lowFreq = 720;  // Contrasting low tone (Hz)
+          const now = audioCtx.currentTime;
+
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          // Square/sawtooth blend or square wave gives a loud, unmistakable alarm timbre
+          osc.type = "square";
+
+          // Schedule repeating high-low siren steps across the 5-second window
+          const totalSteps = Math.floor(duration / stepDuration);
+          for (let i = 0; i < totalSteps; i++) {
+            const stepTime = now + i * stepDuration;
+            const freq = i % 2 === 0 ? highFreq : lowFreq;
+            osc.frequency.setValueAtTime(freq, stepTime);
+          }
+
+          // Loud, clear gain envelope with brief fade-out at the end to prevent clicks
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.35, now + 0.03);
+          gain.gain.setValueAtTime(0.35, now + duration - 0.05);
+          gain.gain.linearRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now);
+          osc.stop(now + duration);
+          activeAlarmOsc = osc;
+
+          activeAlarmTimeout = setTimeout(() => {
+            activeAlarmOsc = null;
+            activeAlarmTimeout = null;
+          }, duration * 1000 + 50);
+        } catch (err) {
+          // Safely ignore if browser blocks audio playback
+        }
+      }
+
+      /**
+       * Formats seconds into MM:SS string (e.g., 1500 -> "25:00", 5 -> "00:05")
+       */
+      function formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+      }
+
+      /**
+       * Updates the timer UI and button states
+       */
+      function updateTimerUI() {
+        timerDisplay.textContent = formatTime(remainingSeconds);
+
+        if (remainingSeconds === 0) {
+          breakBanner.classList.add("visible");
+          timerStatus.textContent = "Session complete";
+          startBtn.disabled = true;
+          pauseBtn.disabled = true;
+        } else {
+          breakBanner.classList.remove("visible");
+          startBtn.disabled = isRunning;
+          pauseBtn.disabled = !isRunning;
+
+          if (isRunning) {
+            timerStatus.textContent = "Session in progress...";
+          } else if (remainingSeconds < DEFAULT_SECONDS) {
+            timerStatus.textContent = "Paused";
+          } else {
+            timerStatus.textContent = "Ready to focus (25 min)";
+          }
+        }
+      }
+
+      /**
+       * Starts the countdown interval
+       */
+      function startTimer() {
+        if (isRunning || remainingSeconds <= 0) return;
+
+        // Unlock AudioContext on user gesture so sound plays reliably at 00:00
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass && !audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+        } catch (err) {}
+
+        isRunning = true;
+        updateTimerUI();
+
+        timerInterval = setInterval(() => {
+          remainingSeconds--;
+          updateTimerUI();
+
+          if (remainingSeconds <= 0) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            isRunning = false;
+            updateTimerUI();
+            playNotificationSound();
+          }
+        }, 1000);
+      }
+
+      /**
+       * Pauses the countdown interval
+       */
+      function pauseTimer() {
+        if (!isRunning) return;
+
+        clearInterval(timerInterval);
+        timerInterval = null;
+        isRunning = false;
+        updateTimerUI();
+      }
+
+      /**
+       * Resets the timer back to 25 minutes
+       */
+      function resetTimer() {
+        stopNotificationSound();
+        clearInterval(timerInterval);
+        timerInterval = null;
+        isRunning = false;
+        remainingSeconds = DEFAULT_SECONDS;
+        updateTimerUI();
+      }
+
+      // Event Listeners - Timer
+      startBtn.addEventListener("click", startTimer);
+      pauseBtn.addEventListener("click", pauseTimer);
+      resetBtn.addEventListener("click", resetTimer);
+
+      /* ========================================================================
+         2. Task Management State & Logic
+         ======================================================================== */
+      let tasks = [];
+
+      // DOM Elements - Tasks
+      const taskInput = document.getElementById("taskInput");
+      const addTaskBtn = document.getElementById("addTaskBtn");
+      const warningMsg = document.getElementById("warningMsg");
+      const taskList = document.getElementById("taskList");
+      const emptyState = document.getElementById("emptyState");
+      const taskCounter = document.getElementById("taskCounter");
+
+      /**
+       * Updates the completed tasks counter badge
+       */
+      function updateCounter() {
+        const total = tasks.length;
+        const completed = tasks.filter(task => task.completed).length;
+        taskCounter.textContent = `${completed} / ${total} completed`;
+      }
+
+      /**
+       * Renders the task list safely using DOM nodes
+       */
+      function renderTasks() {
+        taskList.innerHTML = "";
+
+        if (tasks.length === 0) {
+          emptyState.style.display = "block";
+        } else {
+          emptyState.style.display = "none";
+
+          tasks.forEach(task => {
+            const li = document.createElement("li");
+            li.className = "task-item" + (task.completed ? " completed" : "");
+
+            const label = document.createElement("label");
+            label.className = "task-label";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "task-checkbox";
+            checkbox.checked = task.completed;
+            checkbox.addEventListener("change", () => toggleTask(task.id));
+
+            const span = document.createElement("span");
+            span.className = "task-text";
+            span.textContent = task.text;
+
+            label.appendChild(checkbox);
+            label.appendChild(span);
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.type = "button";
+            deleteBtn.className = "btn-delete";
+            deleteBtn.textContent = "Delete";
+            deleteBtn.setAttribute("aria-label", `Delete task: ${task.text}`);
+            deleteBtn.addEventListener("click", () => deleteTask(task.id));
+
+            li.appendChild(label);
+            li.appendChild(deleteBtn);
+            taskList.appendChild(li);
+          });
+        }
+
+        updateCounter();
+      }
+
+      /**
+       * Validates input and adds a new task
+       */
+      function addTask() {
+        const text = taskInput.value.trim();
+
+        if (text === "") {
+          warningMsg.classList.add("visible");
+          taskInput.focus();
+          return;
+        }
+
+        warningMsg.classList.remove("visible");
+
+        const newTask = {
+          id: Date.now() + Math.random(),
+          text: text,
+          completed: false
+        };
+
+        tasks.push(newTask);
+        taskInput.value = "";
+        taskInput.focus();
+        renderTasks();
+      }
+
+      /**
+       * Toggles the completion state of a task
+       */
+      function toggleTask(id) {
+        tasks = tasks.map(task =>
+          task.id === id ? { ...task, completed: !task.completed } : task
+        );
+        renderTasks();
+      }
+
+      /**
+       * Deletes a task by its ID
+       */
+      function deleteTask(id) {
+        tasks = tasks.filter(task => task.id !== id);
+        renderTasks();
+      }
+
+      // Event Listeners - Tasks
+      addTaskBtn.addEventListener("click", addTask);
+
+      taskInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          addTask();
+        }
+      });
+
+      // Hide warning message automatically as soon as user starts typing
+      taskInput.addEventListener("input", () => {
+        if (taskInput.value.trim() !== "") {
+          warningMsg.classList.remove("visible");
+        }
+      });
+
+      // Initial render
+      updateTimerUI();
+      renderTasks();
+    })();
+  </script>
+</body>
+</html>
