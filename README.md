@@ -26,7 +26,7 @@ A simple web-based study planner developed for the DEI3033 Artificial Intelligen
 5. Take a break when the timer reaches 00:00.
 
 ## Live Demo
-[Visit my Study Session Planner](https://d20241112961-png.github.io/study-session-planner/)
+[Study Session Planner](https://d20241112961-png.github.io/study-session-planner/)
 
 ## Author
 Nuraina Syakinah Binti Abdul Latif
